@@ -7,6 +7,7 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
   variable: "--font-dm-sans",
   display: "swap",
+  preload: true,
 });
 
 const outfit = Outfit({
@@ -14,12 +15,27 @@ const outfit = Outfit({
   weight: ["500", "600", "700"],
   variable: "--font-outfit",
   display: "swap",
+  preload: true,
 });
 
 export const metadata: Metadata = {
   title: "BDCA Ideas Hub — Bina Darma Cyber Army",
   description:
-    "Ruang eksplorasi dan pemetaan gagasan interaktif Bina Darma Cyber Army (BDCA).",
+    "Papan aspirasi dan pemetaan gagasan interaktif Bina Darma Cyber Army (BDCA) berbasis visualisasi node-graph dan wave-bubble.",
+  keywords: [
+    "BDCA",
+    "Bina Darma Cyber Army",
+    "Ideas Hub",
+    "Papan Aspirasi",
+    "Node Graph",
+  ],
+  openGraph: {
+    title: "BDCA Ideas Hub — Bina Darma Cyber Army",
+    description:
+      "Ruang kolaborasi dan pemetaan ide interaktif anggota Bina Darma Cyber Army.",
+    type: "website",
+    locale: "id_ID",
+  },
   icons: {
     icon: "/images/bdca-logo-icon.jpg",
     apple: "/images/bdca-logo-icon.jpg",

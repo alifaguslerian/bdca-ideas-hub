@@ -241,7 +241,7 @@ export function IdeaDetailDrawer({
           <h2 className="font-display text-xl font-semibold leading-snug tracking-tight text-[#0E2957]">
             {idea.title}
           </h2>
-          <p className="text-xs text-[#6C83A3]">
+          <p className="text-xs text-[#4B6487]">
             <span className="font-semibold text-[#214880]">{idea.authorName}</span>
             {idea.authorDivision ? ` · ${idea.authorDivision}` : ""}
             {" · "}
@@ -260,7 +260,7 @@ export function IdeaDetailDrawer({
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+      <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5">
         {/* Description */}
         <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#1B3661]">
           {idea.description}
@@ -391,7 +391,7 @@ export function IdeaDetailDrawer({
         {/* Related Ideas */}
         {relatedIdeas.length > 0 && (
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold text-[#6C83A3]">
+            <h3 className="text-xs font-semibold text-[#4B6487]">
               Ide Terkait ({relatedIdeas.length})
             </h3>
             <div className="space-y-2">
@@ -434,7 +434,7 @@ export function IdeaDetailDrawer({
               Memuat komentar…
             </div>
           ) : comments.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[#8DB3E3]/45 bg-[#F8FAFF] px-4 py-5 text-center text-xs text-[#6C83A3]">
+            <p className="rounded-xl border border-dashed border-[#8DB3E3]/45 bg-[#F8FAFF] px-4 py-5 text-center text-xs text-[#4B6487]">
               Belum ada tanggapan. Jadilah yang pertama berdiskusi.
             </p>
           ) : (
@@ -448,7 +448,7 @@ export function IdeaDetailDrawer({
                     <span className="text-[13px] font-semibold text-[#0E2957]">
                       {c.authorName}
                     </span>
-                    <span className="text-[11px] text-[#6C83A3]">
+                    <span className="text-[11px] text-[#4B6487]">
                       {formatRelativeTime(c.createdAt)}
                     </span>
                   </div>
@@ -475,7 +475,7 @@ export function IdeaDetailDrawer({
               onChange={(e) => setCommentAuthor(e.target.value)}
               placeholder="Nama Anda"
               aria-label="Nama pengomentar"
-              className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#6C83A3] focus:border-[#1889F4] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#4B6487] focus:border-[#1889F4] focus:bg-white focus:outline-none"
             />
             <div className="flex items-end gap-2">
               <textarea
@@ -486,7 +486,7 @@ export function IdeaDetailDrawer({
                 onChange={(e) => setCommentContent(e.target.value)}
                 placeholder="Tulis tanggapan atau masukan…"
                 aria-label="Isi komentar"
-                className="flex-1 resize-none rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 py-2.5 text-sm text-[#0E2957] placeholder:text-[#6C83A3] focus:border-[#1889F4] focus:bg-white focus:outline-none"
+                className="flex-1 resize-none rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 py-2.5 text-sm text-[#0E2957] placeholder:text-[#4B6487] focus:border-[#1889F4] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"

@@ -57,7 +57,7 @@ export function IdeasListView({
   }, [groupByStatus, sortedIdeas]);
 
   return (
-    <div className="bdca-atmosphere h-full w-full overflow-y-auto px-5 py-6 sm:px-8">
+    <div className="bdca-atmosphere h-full w-full overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
       <div className="mx-auto max-w-4xl space-y-5">
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -117,7 +117,7 @@ export function IdeasListView({
                 ? "Tidak ada ide yang cocok dengan filter saat ini."
                 : "Belum ada ide yang dikirimkan."}
             </p>
-            <p className="mt-1.5 text-sm text-[#6C83A3]">
+            <p className="mt-1.5 text-sm text-[#4B6487]">
               {hasActiveFilter
                 ? "Coba ubah kata kunci pencarian atau reset filter di sisi kiri."
                 : "Klik tombol Kirim Ide di kanan atas untuk memulai."}
@@ -148,7 +148,7 @@ export function IdeasListView({
                       />
                       <span>{section.label}</span>
                     </div>
-                    <span className="text-xs font-medium text-[#6C83A3] tabular-nums">
+                    <span className="text-xs font-medium text-[#4B6487] tabular-nums">
                       {section.items.length}
                     </span>
                   </div>
@@ -190,7 +190,7 @@ export function IdeasListView({
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             <CategoryBadge category={idea.category} compact />
                             {!groupByStatus && <StatusBadge status={idea.status} />}
-                            <span className="text-xs text-[#6C83A3]">
+                            <span className="text-xs text-[#4B6487]">
                               {idea.authorName}
                               {idea.authorDivision ? ` · ${idea.authorDivision}` : ""}
                             </span>

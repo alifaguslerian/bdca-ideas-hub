@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Menu, Plus, Search, X } from "lucide-react";
 import { IDEA_CATEGORIES, IDEA_STATUSES } from "@/lib/constants";
 import type { IdeaCategory, IdeaStatus } from "@/lib/types";
@@ -49,10 +50,12 @@ export function TopControlBar({
           <Menu className="h-4 w-4" />
         </button>
 
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src="/images/bdca-logo-icon.jpg"
           alt="Logo BDCA"
+          width={32}
+          height={32}
+          priority
           className="h-8 w-8 shrink-0 rounded-lg object-contain mix-blend-multiply lg:hidden"
         />
 
@@ -91,7 +94,7 @@ export function TopControlBar({
       {/* Center: Spacious Search Bar */}
       <div className="relative flex-1 max-w-md">
         <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6C83A3]"
+          className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#4B6487]"
           strokeWidth={2}
         />
         <input
@@ -101,7 +104,7 @@ export function TopControlBar({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Cari ide, tag, atau pengirim…"
           aria-label="Cari ide"
-          className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F6F9FE] pr-9 pl-10 text-sm text-[#0E2957] placeholder:text-[#6C83A3] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
+          className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F6F9FE] pr-9 pl-10 text-sm text-[#0E2957] placeholder:text-[#4B6487] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
         />
         {search && (
           <button

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { LayoutList, Network, ShieldCheck, X } from "lucide-react";
 import { CATEGORY_LIST, STATUS_LIST } from "@/lib/constants";
 import type { IdeaCategory, IdeaItem, IdeaStatus } from "@/lib/types";
@@ -45,10 +46,12 @@ export function WorkspaceSidebar({
       <div className="flex h-16 items-center justify-between border-b border-[#8DB3E3]/25 px-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#8DB3E3]/35 bg-white p-0.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/images/bdca-logo-icon.jpg"
               alt="Logo Bina Darma Cyber Army"
+              width={32}
+              height={32}
+              priority
               className="h-full w-full object-contain mix-blend-multiply"
             />
           </div>
@@ -56,7 +59,7 @@ export function WorkspaceSidebar({
             <p className="font-display truncate text-[15px] font-semibold tracking-tight text-[#0E2957]">
               BDCA Ideas
             </p>
-            <p className="truncate text-[11px] font-medium text-[#6C83A3]">
+            <p className="truncate text-[11px] font-medium text-[#4B6487]">
               Bina Darma Cyber Army
             </p>
           </div>
@@ -72,10 +75,13 @@ export function WorkspaceSidebar({
       </div>
 
       {/* Navigation & Filters */}
-      <div className="flex-1 space-y-7 overflow-y-auto px-4 py-5">
+      <nav
+        aria-label="Navigasi dan filter ide"
+        className="flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 py-5"
+      >
         {/* Views */}
         <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold text-[#6C83A3]">
+          <p className="mb-2 px-3 text-[11px] font-semibold text-[#4B6487]">
             Tampilan
           </p>
           <div className="space-y-1">
@@ -117,7 +123,7 @@ export function WorkspaceSidebar({
 
         {/* Categories */}
         <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold text-[#6C83A3]">
+          <p className="mb-2 px-3 text-[11px] font-semibold text-[#4B6487]">
             Kategori
           </p>
           <div className="space-y-1">
@@ -134,7 +140,7 @@ export function WorkspaceSidebar({
               }`}
             >
               <span>Semua Kategori</span>
-              <span className="text-xs text-[#6C83A3] tabular-nums">
+              <span className="text-xs text-[#4B6487] tabular-nums">
                 {ideas.length}
               </span>
             </button>
@@ -163,7 +169,7 @@ export function WorkspaceSidebar({
                     />
                     {cat.label}
                   </span>
-                  <span className="text-xs text-[#6C83A3] tabular-nums">
+                  <span className="text-xs text-[#4B6487] tabular-nums">
                     {count}
                   </span>
                 </button>
@@ -174,7 +180,7 @@ export function WorkspaceSidebar({
 
         {/* Status */}
         <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold text-[#6C83A3]">
+          <p className="mb-2 px-3 text-[11px] font-semibold text-[#4B6487]">
             Status
           </p>
           <div className="space-y-1">
@@ -202,7 +208,7 @@ export function WorkspaceSidebar({
                     />
                     {st.label}
                   </span>
-                  <span className="text-xs text-[#6C83A3] tabular-nums">
+                  <span className="text-xs text-[#4B6487] tabular-nums">
                     {count}
                   </span>
                 </button>
@@ -210,7 +216,7 @@ export function WorkspaceSidebar({
             })}
           </div>
         </div>
-      </div>
+      </nav>
 
       {/* Clean Footer: Admin Toggle Only */}
       <div className="border-t border-[#8DB3E3]/25 p-4">
