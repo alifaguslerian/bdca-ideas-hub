@@ -19,7 +19,7 @@ export function SubmitIdeaModal({
   onCreated,
 }: SubmitIdeaModalProps) {
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<IdeaCategory>("dev");
+  const [category, setCategory] = useState<IdeaCategory>("cyber");
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [authorName, setAuthorName] = useState("");
@@ -109,20 +109,21 @@ export function SubmitIdeaModal({
       }
 
       setTitle("");
-      setCategory("dev");
+      setCategory("cyber");
       setTagInput("");
       setTags([]);
       setDescription("");
       onCreated(payload.idea as IdeaItem);
       onClose();
     } catch {
-      setErrorMessage("Tidak dapat terhubung ke server. Periksa koneksi Anda.");
+      setErrorMessage("Tidak dapat terhubung ke server. Coba lagi.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const titleLength = title.trim().length;
+  const quickTags = suggestedTags.filter((t) => !tags.includes(t)).slice(0, 4);
 
   return (
     <div
@@ -134,34 +135,35 @@ export function SubmitIdeaModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#8DB3E3]/45 bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#8DB3E3]/30 bg-[#F8FAFF] px-5 py-4">
+      <form
+        onSubmit={handleSubmit}
+        className="flex max-h-[90dvh] w-full max-w-[540px] flex-col overflow-hidden rounded-2xl border border-[#8DB3E3]/40 bg-white shadow-2xl"
+      >
+        {/* Clean Header */}
+        <div className="flex items-center justify-between border-b border-[#8DB3E3]/25 px-6 py-4">
           <div>
             <h2
               id="submit-idea-title"
-              className="text-base font-bold tracking-tight text-[#0E2957]"
+              className="font-display text-lg font-semibold tracking-tight text-[#0E2957]"
             >
               Kirim Ide Baru
             </h2>
-            <p className="mt-0.5 text-xs text-[#4671AA]">
-              Bubble baru akan langsung muncul dan terhubung di peta gagasan BDCA.
+            <p className="text-xs text-[#4B6487]">
+              Ide kamu akan langsung muncul di kanvas BDCA.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#4671AA] transition-colors hover:bg-[#E8F3FE] hover:text-[#0E2957]"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-[#4B6487] transition-colors hover:bg-[#EDF4FE] hover:text-[#0E2957]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="max-h-[78dvh] space-y-4 overflow-y-auto px-5 py-4"
-        >
+        {/* Scrollable Body (fits without scrolling on standard desktop) */}
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-5">
           {errorMessage && (
             <div
               role="alert"
@@ -171,18 +173,18 @@ export function SubmitIdeaModal({
             </div>
           )}
 
-          {/* Judul Ide */}
+          {/* 1. Judul */}
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="idea-title"
-                className="text-xs font-semibold text-[#0E2957]"
+                className="text-[13px] font-semibold text-[#0E2957]"
               >
                 Judul Ide <span className="text-[#1889F4]">*</span>
               </label>
               <span
-                className={`font-mono text-[11px] tabular-nums ${
-                  titleLength > 60 ? "text-rose-600" : "text-[#647C9E]"
+                className={`text-xs tabular-nums ${
+                  titleLength > 60 ? "font-semibold text-rose-600" : "text-[#4B6487]"
                 }`}
               >
                 {titleLength}/60
@@ -192,20 +194,41 @@ export function SubmitIdeaModal({
               id="idea-title"
               type="text"
               required
+              autoFocus
               maxLength={60}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Klinik Code Review Mingguan BDCA"
-              className="h-10 w-full rounded-xl border border-[#8DB3E3]/50 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#647C9E] focus:border-[#1889F4] focus:bg-white focus:outline-none"
+              placeholder="Mis. Klinik Code Review Mingguan BDCA"
+              className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#6C83A3] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
             />
           </div>
 
-          {/* Kategori */}
+          {/* 2. Deskripsi */}
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-[#0E2957]">
-              Kategori Divisi <span className="text-[#1889F4]">*</span>
+            <label
+              htmlFor="idea-description"
+              className="mb-1.5 block text-[13px] font-semibold text-[#0E2957]"
+            >
+              Deskripsi <span className="text-[#1889F4]">*</span>
+            </label>
+            <textarea
+              id="idea-description"
+              required
+              rows={3}
+              maxLength={2000}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Jelaskan singkat masalah, konsep eksekusi, dan manfaatnya untuk anggota BDCA."
+              className="w-full resize-none rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#0E2957] placeholder:text-[#6C83A3] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          {/* 3. Kategori (compact 4-col on sm+) */}
+          <div>
+            <span className="mb-1.5 block text-[13px] font-semibold text-[#0E2957]">
+              Kategori <span className="text-[#1889F4]">*</span>
             </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {CATEGORY_LIST.map((cat) => {
                 const selected = category === cat.id;
                 return (
@@ -213,7 +236,7 @@ export function SubmitIdeaModal({
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className="flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors duration-200"
+                    className="flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors"
                     style={
                       selected
                         ? {
@@ -223,44 +246,84 @@ export function SubmitIdeaModal({
                           }
                         : {
                             backgroundColor: "#F8FAFF",
-                            borderColor: "rgba(141, 179, 227, 0.4)",
-                            color: "#335585",
+                            borderColor: "rgba(141, 179, 227, 0.38)",
+                            color: "#385886",
                           }
                     }
                   >
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: cat.accent }}
                     />
-                    {cat.label}
+                    <span className="truncate">{cat.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Tags */}
+          {/* 4. Identitas Pengirim */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="idea-author"
+                className="mb-1.5 block text-[13px] font-semibold text-[#0E2957]"
+              >
+                Nama <span className="text-[#1889F4]">*</span>
+              </label>
+              <input
+                id="idea-author"
+                type="text"
+                required
+                maxLength={100}
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="Nama lengkap kamu"
+                className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#6C83A3] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="idea-division"
+                className="mb-1.5 block text-[13px] font-semibold text-[#0E2957]"
+              >
+                Divisi / Angkatan
+              </label>
+              <input
+                id="idea-division"
+                type="text"
+                maxLength={50}
+                value={authorDivision}
+                onChange={(e) => setAuthorDivision(e.target.value)}
+                placeholder="Mis. Cyber · 2024"
+                className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#6C83A3] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* 5. Tag (Opsional) */}
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="idea-tags"
-                className="text-xs font-semibold text-[#0E2957]"
+                className="text-[13px] font-semibold text-[#0E2957]"
               >
-                Tags Koneksi{" "}
-                <span className="font-normal text-[#647C9E]">
+                Tag{" "}
+                <span className="font-normal text-[#4B6487]">
                   (opsional, maks. 3)
                 </span>
               </label>
-              <span className="font-mono text-[11px] text-[#647C9E]">
+              <span className="text-xs text-[#4B6487] tabular-nums">
                 {tags.length}/3
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#8DB3E3]/50 bg-[#F8FAFF] px-2.5 py-2 focus-within:border-[#1889F4] focus-within:bg-white">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#8DB3E3]/45 bg-[#F8FAFF] px-3 py-2 transition-colors focus-within:border-[#1889F4] focus-within:bg-white">
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#1889F4]/30 bg-[#E8F3FE] px-2 py-0.5 font-mono text-[11px] font-medium text-[#104CB5]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#E8F3FE] px-2 py-0.5 text-xs font-medium text-[#104CB5]"
                 >
                   #{tag}
                   <button
@@ -269,7 +332,7 @@ export function SubmitIdeaModal({
                       setTags((prev) => prev.filter((item) => item !== tag))
                     }
                     aria-label={`Hapus tag ${tag}`}
-                    className="text-[#4671AA] hover:text-[#0E2957]"
+                    className="text-[#2F5588] hover:text-[#0E2957]"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -284,115 +347,51 @@ export function SubmitIdeaModal({
                   onKeyDown={handleTagKeyDown}
                   placeholder={
                     tags.length === 0
-                      ? "Ketik tag lalu tekan Enter (mis. ctf, workshop)"
+                      ? "Ketik tag lalu Enter (mis. ctf, workshop)"
                       : "Tambah tag…"
                   }
-                  className="min-w-[140px] flex-1 bg-transparent px-1 text-xs text-[#0E2957] placeholder:text-[#647C9E] focus:outline-none"
+                  className="min-w-[140px] flex-1 bg-transparent text-sm text-[#0E2957] placeholder:text-[#6C83A3] focus:outline-none"
                 />
               )}
             </div>
 
-            {suggestedTags.length > 0 && tags.length < 3 && (
+            {quickTags.length > 0 && tags.length < 3 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-[#647C9E]">Tag aktif:</span>
-                {suggestedTags
-                  .filter((t) => !tags.includes(t))
-                  .slice(0, 6)
-                  .map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => addTag(tag)}
-                      className="rounded-md border border-[#8DB3E3]/35 bg-[#F4F8FE] px-2 py-0.5 font-mono text-[10px] font-medium text-[#335585] transition-colors hover:border-[#1889F4]/50 hover:text-[#104CB5]"
-                    >
-                      +{tag}
-                    </button>
-                  ))}
+                {quickTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => addTag(tag)}
+                    className="rounded-lg border border-[#8DB3E3]/35 bg-[#F6F9FE] px-2.5 py-0.5 text-xs font-medium text-[#2F5588] transition-colors hover:border-[#1889F4]/50 hover:bg-[#E8F3FE] hover:text-[#104CB5]"
+                  >
+                    +{tag}
+                  </button>
+                ))}
               </div>
             )}
           </div>
+        </div>
 
-          {/* Identitas Pengirim */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="idea-author"
-                className="mb-1.5 block text-xs font-semibold text-[#0E2957]"
-              >
-                Nama Pengirim <span className="text-[#1889F4]">*</span>
-              </label>
-              <input
-                id="idea-author"
-                type="text"
-                required
-                maxLength={100}
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                placeholder="Nama lengkap Anda"
-                className="h-10 w-full rounded-xl border border-[#8DB3E3]/50 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#647C9E] focus:border-[#1889F4] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="idea-division"
-                className="mb-1.5 block text-xs font-semibold text-[#0E2957]"
-              >
-                Divisi / Angkatan
-              </label>
-              <input
-                id="idea-division"
-                type="text"
-                maxLength={50}
-                value={authorDivision}
-                onChange={(e) => setAuthorDivision(e.target.value)}
-                placeholder="Mis. Software Dev · 2024"
-                className="h-10 w-full rounded-xl border border-[#8DB3E3]/50 bg-[#F8FAFF] px-3.5 text-sm text-[#0E2957] placeholder:text-[#647C9E] focus:border-[#1889F4] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Deskripsi */}
-          <div>
-            <label
-              htmlFor="idea-description"
-              className="mb-1.5 block text-xs font-semibold text-[#0E2957]"
-            >
-              Deskripsi & Konsep Eksekusi <span className="text-[#1889F4]">*</span>
-            </label>
-            <textarea
-              id="idea-description"
-              required
-              rows={4}
-              maxLength={2000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan masalah yang ingin diselesaikan, konsep singkat, dan manfaatnya untuk anggota BDCA."
-              className="w-full resize-none rounded-xl border border-[#8DB3E3]/50 bg-[#F8FAFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#0E2957] placeholder:text-[#647C9E] focus:border-[#1889F4] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          {/* Footer buttons */}
-          <div className="flex items-center justify-end gap-2 border-t border-[#8DB3E3]/30 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="h-9 rounded-xl border border-[#8DB3E3]/45 bg-white px-4 text-xs font-semibold text-[#335585] transition-colors hover:bg-[#F4F8FE]"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="bdca-primary-btn flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-semibold disabled:opacity-50"
-            >
-              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {submitting ? "Mengirim…" : "Publikasikan Ide"}
-            </button>
-          </div>
-        </form>
-      </div>
+        {/* Sticky Footer — Submit button always visible */}
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#8DB3E3]/25 bg-[#F8FAFF] px-6 py-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="h-10 rounded-xl border border-[#8DB3E3]/45 bg-white px-4 text-sm font-medium text-[#2F5588] transition-colors hover:bg-[#EDF4FE]"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="bdca-primary-btn flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting ? "Mengirim…" : "Kirim Ide"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
