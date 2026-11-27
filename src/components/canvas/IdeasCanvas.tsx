@@ -46,6 +46,10 @@ export function IdeasCanvas({
   const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const lastPinchDistRef = useRef<number | null>(null);
 
+  // Cache connected node set so we don't allocate a new Set on every animation frame
+  const cachedFocusIdRef = useRef<string | null>(null);
+  const cachedConnectedSetRef = useRef<Set<string> | null>(null);
+
   const [cursorStyle, setCursorStyle] = useState<"grab" | "grabbing" | "pointer">("grab");
   const [zoomPercent, setZoomPercent] = useState(90);
   const [showClusterLabels, setShowClusterLabels] = useState(true);
@@ -133,6 +137,9 @@ export function IdeasCanvas({
     const engine = engineRef.current;
     if (!engine) return;
     const wasInitial = engine.syncIdeas(ideas, spawnIdeaId);
+    // Invalidate focus cache when graph topology changes
+    cachedFocusIdRef.current = null;
+    cachedConnectedSetRef.current = null;
 
     if (wasInitial || !hasAutoFittedRef.current) {
       hasAutoFittedRef.current = true;
@@ -165,13 +172,47 @@ export function IdeasCanvas({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [fitToView]);
 
+  // Native non-passive wheel listener for silky-smooth, zero-jitter trackpad & mouse zoom
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const pointerX = e.clientX - rect.left - rect.width / 2;
+      const pointerY = e.clientY - rect.top - rect.height / 2;
+
+      const prevScale = targetCameraRef.current.scale;
+      // Smooth continuous zoom factor scaled gently by deltaY
+      const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
+      const zoomFactor = Math.exp(-clampedDelta * 0.0014);
+      const nextScale = Math.min(
+        MAX_SCALE,
+        Math.max(MIN_SCALE, prevScale * zoomFactor)
+      );
+      const ratio = nextScale / prevScale;
+
+      targetCameraRef.current = {
+        x: pointerX - (pointerX - targetCameraRef.current.x) * ratio,
+        y: pointerY - (pointerY - targetCameraRef.current.y) * ratio,
+        scale: nextScale,
+      };
+      setZoomPercent(Math.round(nextScale * 100));
+    };
+
+    canvas.addEventListener("wheel", handleNativeWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleNativeWheel);
+  }, []);
+
+  // Visibility-aware 60 FPS RAF loop
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     const engine = engineRef.current;
     if (!canvas || !container || !engine) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let width = container.clientWidth;
@@ -201,20 +242,27 @@ export function IdeasCanvas({
     reducedMotionQuery.addEventListener("change", handleMotionPref);
 
     let rafId = 0;
+    let isHidden = document.hidden;
     let lastTime = performance.now();
     const startTime = lastTime;
 
     const frame = (now: number) => {
+      if (isHidden) {
+        rafId = 0;
+        return;
+      }
+
       const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       const elapsedSec = (now - startTime) / 1000;
       lastTime = now;
 
+      // Frame-rate-independent exponential smoothing for silky camera motion
       const cam = cameraRef.current;
       const target = targetCameraRef.current;
-      const lerpFactor = Math.min(1, dtSec * 8.5);
-      cam.x += (target.x - cam.x) * lerpFactor;
-      cam.y += (target.y - cam.y) * lerpFactor;
-      cam.scale += (target.scale - cam.scale) * lerpFactor;
+      const smooth = 1 - Math.exp(-11 * dtSec);
+      cam.x += (target.x - cam.x) * smooth;
+      cam.y += (target.y - cam.y) * smooth;
+      cam.scale += (target.scale - cam.scale) * smooth;
 
       engine.step(
         dtSec,
@@ -232,9 +280,12 @@ export function IdeasCanvas({
       } = propsRef.current;
 
       const activeFocusId = hoveredIdRef.current ?? currentSelected;
-      const connectedToActive = activeFocusId
-        ? engine.getConnectedNodeIds(activeFocusId)
-        : null;
+      if (activeFocusId !== cachedFocusIdRef.current) {
+        cachedFocusIdRef.current = activeFocusId;
+        cachedConnectedSetRef.current = activeFocusId
+          ? engine.getConnectedNodeIds(activeFocusId)
+          : null;
+      }
 
       const clusters = labelsEnabled
         ? engine.getClusterZones(currentMatched, filterActive)
@@ -252,17 +303,27 @@ export function IdeasCanvas({
         selectedId: currentSelected,
         matchedIds: currentMatched,
         hasActiveFilter: filterActive,
-        connectedToActive,
+        connectedToActive: cachedConnectedSetRef.current,
       });
 
       rafId = window.requestAnimationFrame(frame);
     };
+
+    const handleVisibility = () => {
+      isHidden = document.hidden;
+      if (!isHidden && rafId === 0) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
 
     rafId = window.requestAnimationFrame(frame);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
       reducedMotionQuery.removeEventListener("change", handleMotionPref);
     };
   }, []);
@@ -405,27 +466,6 @@ export function IdeasCanvas({
     }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const pointerX = e.clientX - rect.left - rect.width / 2;
-    const pointerY = e.clientY - rect.top - rect.height / 2;
-
-    const prevScale = targetCameraRef.current.scale;
-    const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prevScale * zoomFactor));
-    const ratio = nextScale / prevScale;
-
-    targetCameraRef.current = {
-      x: pointerX - (pointerX - targetCameraRef.current.x) * ratio,
-      y: pointerY - (pointerY - targetCameraRef.current.y) * ratio,
-      scale: nextScale,
-    };
-    setZoomPercent(Math.round(nextScale * 100));
-  };
-
   const adjustZoom = (factor: number) => {
     const nextScale = Math.min(
       MAX_SCALE,
@@ -439,7 +479,10 @@ export function IdeasCanvas({
   };
 
   return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden">
+    <div
+      ref={containerRef}
+      className="relative h-full w-full overflow-hidden contain-strict"
+    >
       <canvas
         ref={canvasRef}
         aria-label="Kanvas interaktif BDCA Ideas Hub"
@@ -449,7 +492,6 @@ export function IdeasCanvas({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerLeave}
-        onWheel={handleWheel}
         className="block h-full w-full touch-none select-none"
         style={{ cursor: cursorStyle }}
       />
@@ -459,7 +501,7 @@ export function IdeasCanvas({
         <div className="surface-dock pointer-events-none absolute bottom-18 left-5 z-20 hidden w-[300px] rounded-2xl p-4 backdrop-blur-md md:block">
           <div className="flex items-center justify-between gap-2">
             <CategoryBadge category={hoveredIdeaPreview.category} compact />
-            <span className="text-xs font-medium text-[#4671AA]">
+            <span className="text-xs font-medium text-[#2F5588]">
               ▲ {hoveredIdeaPreview.upvotesCount} dukungan
             </span>
           </div>
@@ -472,14 +514,14 @@ export function IdeasCanvas({
         </div>
       )}
 
-      {/* Minimal, spacious bottom-left zoom dock */}
+      {/* Minimal bottom-left zoom dock */}
       <div className="surface-dock pointer-events-auto absolute bottom-5 left-5 z-20 flex items-center gap-1 rounded-xl p-1.5 backdrop-blur-md">
         <button
           type="button"
           onClick={() => adjustZoom(0.84)}
           title="Perkecil"
           aria-label="Perkecil"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#385886] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#2F5588] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
         >
           <Minus className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -491,7 +533,7 @@ export function IdeasCanvas({
           onClick={() => adjustZoom(1.18)}
           title="Perbesar"
           aria-label="Perbesar"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#385886] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#2F5588] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
         >
           <Plus className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -501,7 +543,7 @@ export function IdeasCanvas({
           onClick={() => fitToView(false)}
           title="Tengahkan semua ide"
           aria-label="Tengahkan semua ide"
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#385886] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#2F5588] transition-colors hover:bg-[#EAF3FD] hover:text-[#0E2957]"
         >
           <LocateFixed className="h-3.5 w-3.5" strokeWidth={2} />
           <span className="hidden sm:inline">Fit</span>
@@ -514,7 +556,7 @@ export function IdeasCanvas({
           className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
             showClusterLabels
               ? "bg-[#E8F3FE] text-[#104CB5]"
-              : "text-[#6C83A3] hover:bg-[#F2F6FD] hover:text-[#0E2957]"
+              : "text-[#4B6487] hover:bg-[#F2F6FD] hover:text-[#0E2957]"
           }`}
         >
           <Tags className="h-3.5 w-3.5" strokeWidth={2} />
