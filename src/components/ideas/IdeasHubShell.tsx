@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IdeasCanvas } from "@/components/canvas/IdeasCanvas";
 import type {
@@ -8,15 +9,29 @@ import type {
   IdeaStatus,
   StorageMode,
 } from "@/lib/types";
-import { AdminCodeModal } from "./AdminCodeModal";
-import {
-  IdeaDetailDrawer,
-  type RelatedIdeaEntry,
-} from "./IdeaDetailDrawer";
-import { IdeasListView } from "./IdeasListView";
-import { SubmitIdeaModal } from "./SubmitIdeaModal";
+import type { RelatedIdeaEntry } from "./IdeaDetailDrawer";
 import { TopControlBar } from "./TopControlBar";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
+
+const IdeaDetailDrawer = dynamic(
+  () => import("./IdeaDetailDrawer").then((m) => m.IdeaDetailDrawer),
+  { ssr: false }
+);
+
+const IdeasListView = dynamic(
+  () => import("./IdeasListView").then((m) => m.IdeasListView),
+  { ssr: false }
+);
+
+const SubmitIdeaModal = dynamic(
+  () => import("./SubmitIdeaModal").then((m) => m.SubmitIdeaModal),
+  { ssr: false }
+);
+
+const AdminCodeModal = dynamic(
+  () => import("./AdminCodeModal").then((m) => m.AdminCodeModal),
+  { ssr: false }
+);
 
 interface IdeasHubShellProps {
   initialIdeas: IdeaItem[];
@@ -41,22 +56,6 @@ export function IdeasHubShell({ initialIdeas }: IdeasHubShellProps) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/ideas")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.ideas) {
-          setIdeas(data.ideas as IdeaItem[]);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Silent power-user keyboard shortcuts ("/" search, "c" new idea, "1" canvas, "2" list)
   useEffect(() => {
@@ -328,37 +327,43 @@ export function IdeasHubShell({ initialIdeas }: IdeasHubShellProps) {
             )}
           </div>
 
-          <IdeaDetailDrawer
-            idea={selectedIdea}
-            relatedIdeas={relatedIdeas}
-            isAdminMode={Boolean(adminCode)}
-            adminCode={adminCode}
-            onClose={() => setSelectedIdeaId(null)}
-            onSelectIdea={(idea) => setSelectedIdeaId(idea.id)}
-            onToggleVote={handleToggleVote}
-            onSelectTag={(tag) => setSearch(tag)}
-            onCommentAdded={handleCommentAdded}
-            onIdeaUpdated={handleIdeaUpdated}
-            onIdeaDeleted={handleIdeaDeleted}
-          />
+          {selectedIdea && (
+            <IdeaDetailDrawer
+              idea={selectedIdea}
+              relatedIdeas={relatedIdeas}
+              isAdminMode={Boolean(adminCode)}
+              adminCode={adminCode}
+              onClose={() => setSelectedIdeaId(null)}
+              onSelectIdea={(idea) => setSelectedIdeaId(idea.id)}
+              onToggleVote={handleToggleVote}
+              onSelectTag={(tag) => setSearch(tag)}
+              onCommentAdded={handleCommentAdded}
+              onIdeaUpdated={handleIdeaUpdated}
+              onIdeaDeleted={handleIdeaDeleted}
+            />
+          )}
         </main>
       </div>
 
-      <SubmitIdeaModal
-        open={submitOpen}
-        suggestedTags={suggestedTags}
-        onClose={() => setSubmitOpen(false)}
-        onCreated={handleIdeaCreated}
-      />
+      {submitOpen && (
+        <SubmitIdeaModal
+          open={submitOpen}
+          suggestedTags={suggestedTags}
+          onClose={() => setSubmitOpen(false)}
+          onCreated={handleIdeaCreated}
+        />
+      )}
 
-      <AdminCodeModal
-        open={adminModalOpen}
-        onClose={() => setAdminModalOpen(false)}
-        onConfirm={(code) => {
-          setAdminCode(code);
-          showToast("Mode Pengurus aktif.");
-        }}
-      />
+      {adminModalOpen && (
+        <AdminCodeModal
+          open={adminModalOpen}
+          onClose={() => setAdminModalOpen(false)}
+          onConfirm={(code) => {
+            setAdminCode(code);
+            showToast("Mode Pengurus aktif.");
+          }}
+        />
+      )}
 
       {toastMessage && (
         <div

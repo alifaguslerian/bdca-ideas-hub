@@ -1,8 +1,25 @@
 import crypto from "crypto";
 import type { NextRequest, NextResponse } from "next/server";
 
-const VOTER_COOKIE_NAME = "bdca_voter_id";
+export const VOTER_COOKIE_NAME = "bdca_voter_id";
 const ADMIN_HEADER_NAME = "x-admin-code";
+
+export function verifyVoterCookieValue(
+  existingCookie: string | undefined
+): string | undefined {
+  if (!existingCookie) return undefined;
+  const { voterCookieSecret } = getAppConfig();
+  const [rawId, signature] = existingCookie.split(".");
+  if (!rawId || !signature) return undefined;
+
+  const expected = signToken(rawId, voterCookieSecret);
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return hashFingerprint(rawId, voterCookieSecret);
+  }
+  return undefined;
+}
 
 export function getAppConfig() {
   return {
