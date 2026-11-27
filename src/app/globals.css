@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+:root {
+  --bdca-paper: #f6f9fe;
+  --bdca-surface: #ffffff;
+  --bdca-navy: #0e2957;
+  --bdca-steel: #385886;
+  --bdca-muted: #6c83a3;
+  --bdca-accent-deep: #1151d8;
+  --bdca-accent-bright: #1889f4;
+  --bdca-border: rgba(141, 179, 227, 0.34);
+}
+
+@theme inline {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-dm-sans), ui-sans-serif, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bdca-paper);
+  color: var(--bdca-navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: rgba(24, 137, 244, 0.18);
+  color: #0e2957;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(24, 137, 244, 0.65);
+  outline-offset: 2px;
+}
+
+.bdca-atmosphere {
+  background:
+    radial-gradient(ellipse 40rem 24rem at 6% 0%, rgba(215, 232, 255, 0.58), transparent),
+    radial-gradient(ellipse 34rem 24rem at 96% 8%, rgba(209, 244, 252, 0.55), transparent),
+    linear-gradient(180deg, #f8faff 0%, #f3f8fe 58%, #edf5fd 100%);
+}
+
+.bdca-primary-btn {
+  background: linear-gradient(95deg, #1151d8 0%, #105ee7 54%, #1889f4 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(17, 81, 216, 0.22);
+}
+
+.bdca-primary-btn:hover {
+  background: linear-gradient(95deg, #0e46be 0%, #0d52cc 54%, #147ce0 100%);
+  box-shadow: 0 6px 18px rgba(17, 81, 216, 0.28);
+}
+
+.surface-dock {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(141, 179, 227, 0.36);
+  box-shadow: 0 8px 24px rgba(14, 41, 87, 0.08);
+}
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(141, 179, 227, 0.3);
+  box-shadow: 0 2px 12px rgba(14, 41, 87, 0.04);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(141, 166, 193, 0.34);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(86, 144, 212, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
