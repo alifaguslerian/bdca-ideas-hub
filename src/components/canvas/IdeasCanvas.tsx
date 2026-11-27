@@ -36,6 +36,8 @@ export function IdeasCanvas({
 
   const cameraRef = useRef<CameraState>({ x: 0, y: 0, scale: 0.9 });
   const targetCameraRef = useRef<CameraState>({ x: 0, y: 0, scale: 0.9 });
+  // Critically-damped spring velocity for silky, interruptible bubble-to-bubble flights
+  const cameraVelRef = useRef<CameraState>({ x: 0, y: 0, scale: 0 });
 
   const hoveredIdRef = useRef<string | null>(null);
   const draggedIdRef = useRef<string | null>(null);
@@ -116,7 +118,9 @@ export function IdeasCanvas({
     setZoomPercent(Math.round(fitScale * 100));
   }, []);
 
-  const focusOnNode = useCallback((nodeId: string) => {
+  const prevSelectedIdRef = useRef<string | null>(null);
+
+  const focusOnNode = useCallback((nodeId: string, fromOverview = false) => {
     const engine = engineRef.current;
     const container = containerRef.current;
     if (!engine || !container) return;
@@ -124,10 +128,32 @@ export function IdeasCanvas({
     const node = engine.getNodeById(nodeId);
     if (!node) return;
 
-    const targetScale = Math.max(1.05, Math.min(1.24, targetCameraRef.current.scale));
+    engine.triggerSelectPulse(nodeId);
+
+    const isDesktop = container.clientWidth >= 1024;
+    // Center the focused bubble in the visible area to the left of the 440px overlay drawer
+    const drawerOffsetX = isDesktop ? -220 : 0;
+    const targetScale = fromOverview
+      ? 1.14
+      : Math.max(1.08, Math.min(1.22, targetCameraRef.current.scale));
+
+    const nextX = -node.renderX * targetScale + drawerOffsetX;
+    const nextY = -node.renderY * targetScale;
+
+    // Gentle zoom-arc breath when flying between distant bubbles (skip on initial overview zoom-in)
+    if (!fromOverview) {
+      const travelDist = Math.hypot(
+        nextX - cameraRef.current.x,
+        nextY - cameraRef.current.y
+      );
+      if (travelDist > 160) {
+        cameraVelRef.current.scale -= Math.min(0.6, travelDist * 0.0011);
+      }
+    }
+
     targetCameraRef.current = {
-      x: -node.renderX * targetScale,
-      y: -node.renderY * targetScale,
+      x: nextX,
+      y: nextY,
       scale: targetScale,
     };
     setZoomPercent(Math.round(targetScale * 100));
@@ -150,10 +176,17 @@ export function IdeasCanvas({
   }, [ideas, spawnIdeaId, fitToView, focusOnNode]);
 
   useEffect(() => {
+    const prevSelected = prevSelectedIdRef.current;
+    prevSelectedIdRef.current = selectedIdeaId;
+
     if (selectedIdeaId) {
-      focusOnNode(selectedIdeaId);
+      const fromOverview = prevSelected === null;
+      focusOnNode(selectedIdeaId, fromOverview);
+    } else if (prevSelected !== null) {
+      // Smoothly glide back to overview fit when drawer is closed
+      fitToView(false);
     }
-  }, [selectedIdeaId, focusOnNode]);
+  }, [selectedIdeaId, focusOnNode, fitToView]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -256,21 +289,35 @@ export function IdeasCanvas({
       const elapsedSec = (now - startTime) / 1000;
       lastTime = now;
 
-      // Frame-rate-independent exponential smoothing for silky camera motion
+      // Critically-damped spring camera physics (stiffness 120, damping 22)
       const cam = cameraRef.current;
       const target = targetCameraRef.current;
-      const smooth = 1 - Math.exp(-11 * dtSec);
-      cam.x += (target.x - cam.x) * smooth;
-      cam.y += (target.y - cam.y) * smooth;
-      cam.scale += (target.scale - cam.scale) * smooth;
+      const vel = cameraVelRef.current;
+      if (reducedMotion) {
+        cam.x = target.x;
+        cam.y = target.y;
+        cam.scale = target.scale;
+        vel.x = 0;
+        vel.y = 0;
+        vel.scale = 0;
+      } else {
+        const stiffness = 120;
+        const damping = 22;
+        const ax = (target.x - cam.x) * stiffness - vel.x * damping;
+        const ay = (target.y - cam.y) * stiffness - vel.y * damping;
+        const as = (target.scale - cam.scale) * stiffness - vel.scale * damping;
 
-      engine.step(
-        dtSec,
-        elapsedSec,
-        hoveredIdRef.current,
-        draggedIdRef.current,
-        reducedMotion
-      );
+        vel.x += ax * dtSec;
+        vel.y += ay * dtSec;
+        vel.scale += as * dtSec;
+
+        cam.x += vel.x * dtSec;
+        cam.y += vel.y * dtSec;
+        cam.scale = Math.max(
+          MIN_SCALE * 0.85,
+          Math.min(MAX_SCALE * 1.05, cam.scale + vel.scale * dtSec)
+        );
+      }
 
       const {
         matchedIds: currentMatched,
@@ -286,6 +333,18 @@ export function IdeasCanvas({
           ? engine.getConnectedNodeIds(activeFocusId)
           : null;
       }
+
+      engine.step(
+        dtSec,
+        elapsedSec,
+        hoveredIdRef.current,
+        currentSelected,
+        draggedIdRef.current,
+        currentMatched,
+        filterActive,
+        cachedConnectedSetRef.current,
+        reducedMotion
+      );
 
       const clusters = labelsEnabled
         ? engine.getClusterZones(currentMatched, filterActive)
@@ -303,7 +362,6 @@ export function IdeasCanvas({
         selectedId: currentSelected,
         matchedIds: currentMatched,
         hasActiveFilter: filterActive,
-        connectedToActive: cachedConnectedSetRef.current,
       });
 
       rafId = window.requestAnimationFrame(frame);
@@ -414,6 +472,8 @@ export function IdeasCanvas({
       targetCameraRef.current.y += dy;
       cameraRef.current.x += dx;
       cameraRef.current.y += dy;
+      cameraVelRef.current.x = 0;
+      cameraVelRef.current.y = 0;
       lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
       return;
     }

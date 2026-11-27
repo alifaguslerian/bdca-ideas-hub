@@ -30,6 +30,9 @@ export interface SimNode extends SimulationNodeDatum {
   waveAmp: number;
   hoverDamp: number;
   spawnProgress: number;
+  visualOpacity: number;
+  visualScale: number;
+  pulseProgress: number;
   isNew: boolean;
 }
 
@@ -208,6 +211,9 @@ export class IdeaPhysicsEngine {
         waveAmp: 3.8 + ((seed % 50) / 50) * 3.8,
         hoverDamp: 0,
         spawnProgress: isSpawn ? 0.05 : 1,
+        visualOpacity: 1,
+        visualScale: 1,
+        pulseProgress: 1,
         isNew: isSpawn,
       });
     });
@@ -261,13 +267,28 @@ export class IdeaPhysicsEngine {
     this.reheat(0.16);
   }
 
+  public triggerSelectPulse(id: string): void {
+    const node = this.nodes.find((n) => n.id === id);
+    if (node) {
+      node.pulseProgress = 0;
+    }
+  }
+
   public step(
     dtSec: number,
     elapsedSec: number,
     hoveredId: string | null,
+    selectedId: string | null,
     draggedId: string | null,
+    matchedIds: Set<string>,
+    hasActiveFilter: boolean,
+    connectedToActive: Set<string> | null,
     reducedMotion: boolean
   ): void {
+    const hasActiveFocus = hoveredId !== null || selectedId !== null;
+    const opacitySmooth = reducedMotion ? 1 : 1 - Math.exp(-13 * dtSec);
+    const scaleSmooth = reducedMotion ? 1 : 1 - Math.exp(-15 * dtSec);
+
     let radiusChanged = false;
     for (const node of this.nodes) {
       const diff = node.targetRadius - node.radius;
@@ -282,9 +303,28 @@ export class IdeaPhysicsEngine {
         node.spawnProgress = Math.min(1, node.spawnProgress + dtSec * 2.6);
       }
 
+      if (node.pulseProgress < 1) {
+        node.pulseProgress = reducedMotion
+          ? 1
+          : Math.min(1, node.pulseProgress + dtSec * 2.65);
+      }
+
       const isDamped = node.id === hoveredId || node.id === draggedId;
       const targetDamp = isDamped ? 1 : 0;
       node.hoverDamp += (targetDamp - node.hoverDamp) * Math.min(1, dtSec * 7.5);
+
+      const isMatched = !hasActiveFilter || matchedIds.has(node.id);
+      const isConnected = connectedToActive ? connectedToActive.has(node.id) : true;
+      const targetOpacity = !isMatched
+        ? 0.18
+        : hasActiveFocus && !isConnected
+          ? 0.34
+          : 1;
+      node.visualOpacity += (targetOpacity - node.visualOpacity) * opacitySmooth;
+
+      const targetScale =
+        node.id === hoveredId ? 1.055 : node.id === selectedId ? 1.04 : 1;
+      node.visualScale += (targetScale - node.visualScale) * scaleSmooth;
     }
 
     if (radiusChanged) {

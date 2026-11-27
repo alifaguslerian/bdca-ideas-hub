@@ -19,7 +19,6 @@ export interface RenderOptions {
   selectedId: string | null;
   matchedIds: Set<string>;
   hasActiveFilter: boolean;
-  connectedToActive: Set<string> | null;
 }
 
 interface TextCacheEntry {
@@ -104,24 +103,28 @@ function drawBubbleNode(
   cameraScale: number,
   isHovered: boolean,
   isSelected: boolean,
-  isMatched: boolean,
-  isConnected: boolean,
-  hasActiveFocus: boolean
+  isMatched: boolean
 ): void {
   const palette = IDEA_CATEGORIES[node.idea.category];
   const spawnScale = node.spawnProgress < 1 ? easeOutBack(node.spawnProgress) : 1;
-  const hoverScale = isHovered ? 1.05 : isSelected ? 1.035 : 1;
-  const drawRadius = Math.max(8, node.radius * spawnScale * hoverScale);
-
-  let nodeOpacity = 1;
-  if (!isMatched) {
-    nodeOpacity = 0.18;
-  } else if (hasActiveFocus && !isConnected) {
-    nodeOpacity = 0.34;
-  }
+  const drawRadius = Math.max(8, node.radius * spawnScale * node.visualScale);
 
   ctx.save();
-  ctx.globalAlpha = nodeOpacity;
+  ctx.globalAlpha = node.visualOpacity;
+
+  // One-shot crisp expanding ripple ring on bubble click (0 -> 1 over ~380ms)
+  if (node.pulseProgress < 1 && isMatched) {
+    const eased = 1 - Math.pow(1 - node.pulseProgress, 3);
+    const rippleRadius = drawRadius + 4 + eased * 22;
+    ctx.save();
+    ctx.globalAlpha = (1 - eased) * 0.48;
+    ctx.beginPath();
+    ctx.arc(node.renderX, node.renderY, rippleRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.strokeActive;
+    ctx.lineWidth = 2 * (1 - eased * 0.5);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Fast shadow approximation without expensive ctx.shadowBlur
   ctx.beginPath();
@@ -220,7 +223,6 @@ export function renderIdeasGraph(
     selectedId,
     matchedIds,
     hasActiveFilter,
-    connectedToActive,
   } = opts;
 
   ctx.save();
@@ -329,17 +331,7 @@ export function renderIdeasGraph(
       continue;
     }
     const isMatched = !hasActiveFilter || matchedIds.has(node.id);
-    const isConnected = connectedToActive ? connectedToActive.has(node.id) : true;
-    drawBubbleNode(
-      ctx,
-      node,
-      camera.scale,
-      false,
-      false,
-      isMatched,
-      isConnected,
-      hasActiveFocus
-    );
+    drawBubbleNode(ctx, node, camera.scale, false, false, isMatched);
   }
 
   if (selectedNode) {
@@ -349,9 +341,7 @@ export function renderIdeasGraph(
       camera.scale,
       false,
       true,
-      !hasActiveFilter || matchedIds.has(selectedNode.id),
-      true,
-      hasActiveFocus
+      !hasActiveFilter || matchedIds.has(selectedNode.id)
     );
   }
 
@@ -362,9 +352,7 @@ export function renderIdeasGraph(
       camera.scale,
       true,
       hoveredNode.id === selectedId,
-      !hasActiveFilter || matchedIds.has(hoveredNode.id),
-      true,
-      hasActiveFocus
+      !hasActiveFilter || matchedIds.has(hoveredNode.id)
     );
   }
 

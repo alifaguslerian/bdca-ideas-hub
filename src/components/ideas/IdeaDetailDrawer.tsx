@@ -218,7 +218,7 @@ export function IdeaDetailDrawer({
   return (
     <aside
       aria-label="Detail Ide"
-      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[#8DB3E3]/40 bg-white shadow-2xl lg:static lg:z-10 lg:h-full lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-none lg:border-t-0 lg:border-l lg:border-[#8DB3E3]/30 lg:shadow-none"
+      className="animate-drawer-enter fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[#8DB3E3]/40 bg-white/96 shadow-2xl backdrop-blur-md lg:absolute lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:z-30 lg:h-full lg:max-h-none lg:w-[440px] lg:rounded-none lg:border-t-0 lg:border-l lg:border-[#8DB3E3]/35 lg:shadow-[-12px_0_32px_rgba(14,41,87,0.08)]"
     >
       {/* Mobile grab handle */}
       <div className="flex justify-center pt-3 pb-1 lg:hidden">
@@ -226,7 +226,10 @@ export function IdeaDetailDrawer({
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-[#8DB3E3]/25 px-6 pt-4 pb-5 lg:pt-5">
+      <div
+        key={`hdr-${idea.id}`}
+        className="animate-idea-switch flex items-start justify-between gap-4 border-b border-[#8DB3E3]/25 px-6 pt-4 pb-5 lg:pt-5"
+      >
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <CategoryBadge category={idea.category} />
@@ -260,7 +263,10 @@ export function IdeaDetailDrawer({
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5">
+      <div
+        key={`body-${idea.id}`}
+        className="animate-idea-switch flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5"
+      >
         {/* Description */}
         <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#1B3661]">
           {idea.description}
