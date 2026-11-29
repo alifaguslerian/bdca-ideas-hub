@@ -71,11 +71,15 @@ export function IdeasListView({
 
   return (
     <div
-      className={`bdca-atmosphere h-full w-full overflow-y-auto overscroll-contain px-5 py-6 transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:px-8 ${
-        selectedIdeaId ? "lg:pr-[468px]" : ""
+      className={`bdca-atmosphere h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-6 sm:px-8 ${
+        selectedIdeaId ? "lg:pr-[464px] xl:pr-8" : ""
       }`}
     >
-      <div className="mx-auto max-w-4xl space-y-5">
+      <div
+        className={`mx-auto max-w-3xl space-y-5 xl:max-w-[540px] min-[1340px]:max-w-[620px] 2xl:max-w-[760px] xl:transition-transform xl:duration-300 xl:ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          selectedIdeaId ? "xl:-translate-x-[220px]" : "xl:translate-x-0"
+        }`}
+      >
         {/* Clean Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
