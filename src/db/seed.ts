@@ -1,10 +1,35 @@
+import fs from "fs";
+import path from "path";
 import { getDb, hasDatabaseConfigured } from "./index";
 import { ideaComments, ideas } from "./schema";
 import { SEED_COMMENTS, SEED_IDEAS } from "./seed-data";
 
+function loadLocalEnv() {
+  for (const filename of [".env.local", ".env"]) {
+    const fullPath = path.resolve(process.cwd(), filename);
+    if (!fs.existsSync(fullPath)) continue;
+    const content = fs.readFileSync(fullPath, "utf8");
+    for (const line of content.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eqIdx = trimmed.indexOf("=");
+      if (eqIdx === -1) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      const val = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
+
 async function seed() {
+  loadLocalEnv();
+
   if (!hasDatabaseConfigured()) {
-    console.error("DATABASE_URL is not set. Set DATABASE_URL in .env.local to seed PostgreSQL.");
+    console.error(
+      "DATABASE_URL is not set. Set DATABASE_URL in .env.local to seed PostgreSQL."
+    );
     process.exit(1);
   }
 
@@ -48,7 +73,9 @@ async function seed() {
       .onConflictDoNothing({ target: ideaComments.id });
   }
 
-  console.log(`Seeded ${SEED_IDEAS.length} ideas and ${SEED_COMMENTS.length} comments.`);
+  console.log(
+    `Seeded ${SEED_IDEAS.length} ideas and ${SEED_COMMENTS.length} comments.`
+  );
   process.exit(0);
 }
 
