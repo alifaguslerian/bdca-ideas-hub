@@ -55,12 +55,12 @@ async function main() {
     await pool.query(migrationSql);
     console.log("SAFE_MIGRATION_APPLIED=True");
 
-    const verifyRes = await pool.query<{ tablename: string }>(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('ideas', 'idea_votes', 'idea_comments') ORDER BY tablename`
+    const verifyRes = await pool.query<{ tablename: string; rowsecurity: boolean }>(
+      `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('ideas', 'idea_votes', 'idea_comments') ORDER BY tablename`
     );
     console.log(
-      "VERIFIED_TABLES:",
-      verifyRes.rows.map((r) => r.tablename).join(", ")
+      "VERIFIED_TABLES_RLS:",
+      verifyRes.rows.map((r) => `${r.tablename}(rls=${r.rowsecurity})`).join(", ")
     );
 
     const countRes = await pool.query<{ count: string }>(

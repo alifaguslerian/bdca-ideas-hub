@@ -38,3 +38,8 @@ CREATE INDEX IF NOT EXISTS ideas_status_idx ON ideas (status);
 CREATE INDEX IF NOT EXISTS ideas_created_at_idx ON ideas (created_at DESC);
 CREATE INDEX IF NOT EXISTS idea_votes_idea_id_idx ON idea_votes (idea_id);
 CREATE INDEX IF NOT EXISTS idea_comments_idea_id_idx ON idea_comments (idea_id);
+
+-- Lock down direct PostgREST / anon key access on Supabase (server-side postgres role bypasses RLS)
+ALTER TABLE ideas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE idea_votes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE idea_comments ENABLE ROW LEVEL SECURITY;
