@@ -1,6 +1,13 @@
+import dns from "dns";
 import fs from "fs";
 import path from "path";
 import { Pool } from "pg";
+
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {
+  // Ignore on runtimes that do not support setDefaultResultOrder
+}
 
 function loadLocalEnv() {
   for (const filename of [".env.local", ".env"]) {
@@ -41,32 +48,26 @@ async function main() {
   });
 
   try {
-    const existingRes = await pool.query<{ tablename: string }>(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`
-    );
-    const existingTables = existingRes.rows.map((r) => r.tablename);
-    console.log("EXISTING_PUBLIC_TABLES:", existingTables.join(", ") || "(none)");
-
     const sqlPath = path.resolve(
       process.cwd(),
       "drizzle/0000_init_bdca_ideas_hub.sql"
     );
     const migrationSql = fs.readFileSync(sqlPath, "utf8");
     await pool.query(migrationSql);
-    console.log("SAFE_MIGRATION_APPLIED=True");
+    console.log("ISOLATED_SCHEMA_MIGRATION_APPLIED=True");
 
     const verifyRes = await pool.query<{ tablename: string; rowsecurity: boolean }>(
-      `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('ideas', 'idea_votes', 'idea_comments') ORDER BY tablename`
+      `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'ideas_hub' AND tablename IN ('ideas', 'idea_votes', 'idea_comments') ORDER BY tablename`
     );
     console.log(
-      "VERIFIED_TABLES_RLS:",
-      verifyRes.rows.map((r) => `${r.tablename}(rls=${r.rowsecurity})`).join(", ")
+      "VERIFIED_IDEAS_HUB_TABLES:",
+      verifyRes.rows.map((r) => `ideas_hub.${r.tablename}(rls=${r.rowsecurity})`).join(", ")
     );
 
     const countRes = await pool.query<{ count: string }>(
-      `SELECT count(*)::text AS count FROM ideas`
+      `SELECT count(*)::text AS count FROM ideas_hub.ideas`
     );
-    console.log("IDEAS_ROW_COUNT:", countRes.rows[0]?.count ?? "0");
+    console.log("IDEAS_HUB_ROW_COUNT:", countRes.rows[0]?.count ?? "0");
   } finally {
     await pool.end();
   }

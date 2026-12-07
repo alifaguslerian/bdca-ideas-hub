@@ -421,7 +421,19 @@ export async function toggleIdeaVote(
       .limit(1);
 
     if (existingVote) {
-      await tx.delete(ideaVotes).where(eq(ideaVotes.id, existingVote.id));
+      const removed = await tx
+        .delete(ideaVotes)
+        .where(eq(ideaVotes.id, existingVote.id))
+        .returning({ id: ideaVotes.id });
+
+      if (removed.length === 0) {
+        return {
+          ideaId,
+          upvotesCount: idea.upvotesCount,
+          hasVoted: false,
+        };
+      }
+
       const [updated] = await tx
         .update(ideas)
         .set({ upvotesCount: sql`GREATEST(0, ${ideas.upvotesCount} - 1)` })
@@ -435,10 +447,24 @@ export async function toggleIdeaVote(
       };
     }
 
-    await tx.insert(ideaVotes).values({
-      ideaId,
-      voterFingerprint,
-    });
+    const inserted = await tx
+      .insert(ideaVotes)
+      .values({
+        ideaId,
+        voterFingerprint,
+      })
+      .onConflictDoNothing({
+        target: [ideaVotes.ideaId, ideaVotes.voterFingerprint],
+      })
+      .returning({ id: ideaVotes.id });
+
+    if (inserted.length === 0) {
+      return {
+        ideaId,
+        upvotesCount: idea.upvotesCount,
+        hasVoted: true,
+      };
+    }
 
     const [updated] = await tx
       .update(ideas)

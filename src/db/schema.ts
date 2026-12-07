@@ -3,7 +3,7 @@ import {
   boolean,
   index,
   integer,
-  pgTable,
+  pgSchema,
   text,
   timestamp,
   uniqueIndex,
@@ -11,7 +11,11 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-export const ideas = pgTable(
+// Isolated PostgreSQL schema so BDCA Ideas Hub tables are never affected
+// by migrations or resets in the shared `public` schema (e.g. bdca-core).
+export const ideasHubSchema = pgSchema("ideas_hub");
+
+export const ideas = ideasHubSchema.table(
   "ideas",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -36,7 +40,7 @@ export const ideas = pgTable(
   ]
 );
 
-export const ideaVotes = pgTable(
+export const ideaVotes = ideasHubSchema.table(
   "idea_votes",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -52,7 +56,7 @@ export const ideaVotes = pgTable(
   ]
 );
 
-export const ideaComments = pgTable(
+export const ideaComments = ideasHubSchema.table(
   "idea_comments",
   {
     id: uuid("id").defaultRandom().primaryKey(),

@@ -4,6 +4,26 @@ import type { NextRequest, NextResponse } from "next/server";
 export const VOTER_COOKIE_NAME = "bdca_voter_id";
 const ADMIN_HEADER_NAME = "x-admin-code";
 
+export function getAppConfig() {
+  const isProd = process.env.NODE_ENV === "production";
+  return {
+    databaseUrl: process.env.DATABASE_URL?.trim() || "",
+    // Fail-closed in production: require explicit ADMIN_ACCESS_CODE env var
+    adminAccessCode:
+      process.env.ADMIN_ACCESS_CODE?.trim() || (isProd ? "" : "bdca-admin-2026"),
+    voterCookieSecret:
+      process.env.VOTER_COOKIE_SECRET?.trim() || "bdca-ideas-hub-local-voter-secret",
+  };
+}
+
+function signToken(value: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(value).digest("hex").slice(0, 24);
+}
+
+function hashFingerprint(rawId: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(`voter:${rawId}`).digest("hex");
+}
+
 export function verifyVoterCookieValue(
   existingCookie: string | undefined
 ): string | undefined {
@@ -21,23 +41,6 @@ export function verifyVoterCookieValue(
   return undefined;
 }
 
-export function getAppConfig() {
-  return {
-    databaseUrl: process.env.DATABASE_URL?.trim() || "",
-    adminAccessCode: process.env.ADMIN_ACCESS_CODE?.trim() || "bdca-admin-2026",
-    voterCookieSecret:
-      process.env.VOTER_COOKIE_SECRET?.trim() || "bdca-ideas-hub-local-voter-secret",
-  };
-}
-
-function signToken(value: string, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(value).digest("hex").slice(0, 24);
-}
-
-function hashFingerprint(rawId: string, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(`voter:${rawId}`).digest("hex");
-}
-
 export function resolveVoterSession(request: NextRequest): {
   fingerprint: string;
   cookieToSet: string | null;
@@ -46,17 +49,12 @@ export function resolveVoterSession(request: NextRequest): {
   const existingCookie = request.cookies.get(VOTER_COOKIE_NAME)?.value;
 
   if (existingCookie) {
-    const [rawId, signature] = existingCookie.split(".");
-    if (rawId && signature) {
-      const expected = signToken(rawId, voterCookieSecret);
-      const sigBuf = Buffer.from(signature);
-      const expBuf = Buffer.from(expected);
-      if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
-        return {
-          fingerprint: hashFingerprint(rawId, voterCookieSecret),
-          cookieToSet: null,
-        };
-      }
+    const verified = verifyVoterCookieValue(existingCookie);
+    if (verified) {
+      return {
+        fingerprint: verified,
+        cookieToSet: null,
+      };
     }
   }
 
@@ -87,14 +85,18 @@ export function attachVoterCookie(
   return response;
 }
 
-export function isAdminAuthorized(request: NextRequest): boolean {
+export function verifyAdminCode(provided: string | undefined | null): boolean {
   const { adminAccessCode } = getAppConfig();
-  const provided = request.headers.get(ADMIN_HEADER_NAME)?.trim();
-  if (!provided || !adminAccessCode) return false;
+  const clean = provided?.trim();
+  if (!clean || !adminAccessCode) return false;
 
-  const providedBuf = Buffer.from(provided);
+  const providedBuf = Buffer.from(clean);
   const expectedBuf = Buffer.from(adminAccessCode);
   if (providedBuf.length !== expectedBuf.length) return false;
 
   return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
+export function isAdminAuthorized(request: NextRequest): boolean {
+  return verifyAdminCode(request.headers.get(ADMIN_HEADER_NAME));
 }

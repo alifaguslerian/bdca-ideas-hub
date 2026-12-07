@@ -1,7 +1,15 @@
+import dns from "dns";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { getAppConfig } from "@/lib/auth";
 import * as schema from "./schema";
+
+// Prevent intermittent IPv6-first DNS lookup timeouts (EAI_AGAIN) on Windows/Node
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {
+  // Ignore on runtimes that do not support setDefaultResultOrder
+}
 
 export type AppDatabase = NodePgDatabase<typeof schema>;
 
@@ -28,9 +36,11 @@ export function getDb(): AppDatabase | null {
   if (!globalForDb.__bdcaPgPool) {
     globalForDb.__bdcaPgPool = new Pool({
       connectionString: databaseUrl,
-      max: 10,
-      idleTimeoutMillis: 30_000,
+      // Conservative pool size for serverless (Vercel) + Supabase Free Tier
+      max: process.env.NODE_ENV === "production" ? 3 : 5,
+      idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
       ssl: shouldUseSsl(databaseUrl) ? { rejectUnauthorized: false } : undefined,
     });
   }
