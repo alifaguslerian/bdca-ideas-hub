@@ -15,6 +15,7 @@ interface IdeasCanvasProps {
   spawnIdeaId: string | null;
   onSelectIdea: (idea: IdeaItem) => void;
   onClearSelection: () => void;
+  onOpenSubmitModal: () => void;
 }
 
 const MIN_SCALE = 0.42;
@@ -28,6 +29,7 @@ export function IdeasCanvas({
   spawnIdeaId,
   onSelectIdea,
   onClearSelection,
+  onOpenSubmitModal,
 }: IdeasCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -555,6 +557,29 @@ export function IdeasCanvas({
         className="block h-full w-full touch-none select-none"
         style={{ cursor: cursorStyle }}
       />
+
+      {/* Clean empty state when no ideas exist yet */}
+      {ideas.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+          <div className="surface-card pointer-events-auto w-full max-w-sm rounded-2xl p-6 text-center">
+            <h2 className="font-display text-lg font-semibold text-[#0E2957]">
+              Kanvas Ide Masih Kosong
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#4B6487]">
+              Jadilah anggota BDCA pertama yang membagikan ide program kerja,
+              riset, atau inovasi internal di sini.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenSubmitModal}
+              className="bdca-primary-btn mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.4} />
+              Kirim Ide Pertama
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Compact hover preview tooltip */}
       {hoveredIdeaPreview && hoveredIdeaPreview.id !== selectedIdeaId && (

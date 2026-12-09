@@ -18,7 +18,11 @@ const outfit = Outfit({
   preload: true,
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://ideas.bidarcyberarmy.org";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "BDCA Ideas Hub — Bina Darma Cyber Army",
   description:
     "Papan aspirasi dan pemetaan gagasan interaktif Bina Darma Cyber Army (BDCA) berbasis visualisasi node-graph dan wave-bubble.",
@@ -33,8 +37,25 @@ export const metadata: Metadata = {
     title: "BDCA Ideas Hub — Bina Darma Cyber Army",
     description:
       "Ruang kolaborasi dan pemetaan ide interaktif anggota Bina Darma Cyber Army.",
+    url: "/",
+    siteName: "BDCA Ideas Hub",
     type: "website",
     locale: "id_ID",
+    images: [
+      {
+        url: "/images/bdca-logo-full.jpg",
+        width: 1200,
+        height: 630,
+        alt: "BDCA Ideas Hub — Bina Darma Cyber Army",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BDCA Ideas Hub — Bina Darma Cyber Army",
+    description:
+      "Ruang kolaborasi dan pemetaan ide interaktif anggota Bina Darma Cyber Army.",
+    images: ["/images/bdca-logo-full.jpg"],
   },
   icons: {
     icon: "/images/bdca-logo-icon.jpg",

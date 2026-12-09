@@ -38,7 +38,7 @@ export function TopControlBar({
     search.trim().length > 0;
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#8DB3E3]/30 bg-white/90 px-4 backdrop-blur-md sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-4 bg-transparent px-4 sm:px-6">
       {/* Left: Mobile menu + Title */}
       <div className="flex min-w-0 items-center gap-3">
         <button
@@ -104,7 +104,7 @@ export function TopControlBar({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Cari ide, tag, atau pengirim…"
           aria-label="Cari ide"
-          className="h-10 w-full rounded-xl border border-[#8DB3E3]/45 bg-[#F6F9FE] pr-9 pl-10 text-sm text-[#0E2957] placeholder:text-[#4B6487] transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
+          className="h-10 w-full rounded-xl border border-[#8DB3E3]/40 bg-white/85 pr-9 pl-10 text-sm text-[#0E2957] placeholder:text-[#4B6487] shadow-xs backdrop-blur-sm transition-colors focus:border-[#1889F4] focus:bg-white focus:outline-none"
         />
         {search && (
           <button

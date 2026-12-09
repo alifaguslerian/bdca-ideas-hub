@@ -314,6 +314,7 @@ export function IdeasHubShell({ initialIdeas }: IdeasHubShellProps) {
                 spawnIdeaId={spawnIdeaId}
                 onSelectIdea={(idea) => setSelectedIdeaId(idea.id)}
                 onClearSelection={() => setSelectedIdeaId(null)}
+                onOpenSubmitModal={() => setSubmitOpen(true)}
               />
             ) : (
               <IdeasListView
